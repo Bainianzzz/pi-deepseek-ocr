@@ -1,0 +1,44 @@
+{
+  "name": "pi-deepseek-ocr",
+  "version": "0.1.0",
+  "description": "Pi extension that adds a DeepSeek OCR tool for PDF, Word, PowerPoint and image files",
+  "license": "MIT",
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "pi",
+    "deepseek",
+    "ocr",
+    "pdf",
+    "image",
+    "agent"
+  ],
+  "files": [
+    "extensions",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
+  ],
+  "pi": {
+    "extensions": [
+      "./extensions/deepseek-ocr.ts"
+    ]
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*",
+    "typebox": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-ai": "^1.5.2",
+    "@earendil-works/pi-coding-agent": "^1.5.2",
+    "@earendil-works/pi-tui": "^1.5.2",
+    "@types/node": "^22.10.2",
+    "typebox": "^1.3.27",
+    "typescript": "^5.9.2"
+  }
+}
