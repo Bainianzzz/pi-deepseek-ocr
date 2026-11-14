@@ -305,18 +305,26 @@ function formatElapsed(ms: number): string {
 	return `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)}s`;
 }
 
+/** Local pre-request checks, so failures never depend on a server response. */
 async function loadFile(filePath: string) {
 	let info;
 	try {
 		info = await stat(filePath);
-	} catch {
-		throw new Error(`File not found: ${filePath}`);
+	} catch (error) {
+		const code = (error as NodeJS.ErrnoException).code;
+		if (code === "ENOENT") throw new Error(`File not found: ${filePath}`);
+		throw new Error(`Cannot access file (${code ?? "unknown error"}): ${filePath}`);
 	}
 	if (!info.isFile()) throw new Error(`Not a regular file: ${filePath}`);
 	if (info.size > MAX_FILE_BYTES) {
 		throw new Error(`File is ${(info.size / 1024 / 1024).toFixed(1)} MiB; the OCR API accepts at most 100 MiB.`);
 	}
-	return await readFile(filePath);
+	try {
+		return await readFile(filePath);
+	} catch (error) {
+		const code = (error as NodeJS.ErrnoException).code;
+		throw new Error(`Cannot read file (${code ?? "unknown error"}): ${filePath}`);
+	}
 }
 
 export default function deepseekOcr(pi: ExtensionAPI) {
@@ -413,10 +421,17 @@ export default function deepseekOcr(pi: ExtensionAPI) {
 
 				let outputPath: string | undefined;
 				if (params.output?.trim()) {
-					outputPath = resolve(ctx.cwd ?? process.cwd(), params.output.trim());
-					await mkdir(dirname(outputPath), { recursive: true });
-					await writeFile(outputPath, `${text}\n`, "utf8");
-					text += `\n\nSaved to: ${outputPath}`;
+					const target = resolve(ctx.cwd ?? process.cwd(), params.output.trim());
+					try {
+						await mkdir(dirname(target), { recursive: true });
+						await writeFile(target, `${text}\n`, "utf8");
+						outputPath = target;
+						text += `\n\nSaved to: ${outputPath}`;
+					} catch (error) {
+						// The OCR result is already paid for; keep it instead of failing the call.
+						const code = (error as NodeJS.ErrnoException).code ?? (error instanceof Error ? error.message : String(error));
+						text += `\n\nCould not save to ${target} (${code}); the text above is the full result.`;
+					}
 				}
 
 				const details: OcrDetails = {
