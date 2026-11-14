@@ -178,29 +178,18 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 function describeHttpError(status: number, body: string): string {
-	let detail = "";
-	let code = "";
+	// Prefer the server's own error.message; fall back to the raw body, then the status.
 	try {
 		const parsed = JSON.parse(body) as { error?: { message?: unknown; code?: unknown } };
-		if (typeof parsed.error?.message === "string") detail = parsed.error.message;
-		if (typeof parsed.error?.code === "string") code = parsed.error.code;
+		const message = typeof parsed.error?.message === "string" ? parsed.error.message.trim() : "";
+		if (message) return `HTTP ${status}: ${message}`;
+		const code = typeof parsed.error?.code === "string" ? parsed.error.code : "";
+		if (code) return `HTTP ${status}: ${code}`;
 	} catch {
-		detail = body.replace(/^\s+/, "").slice(0, 300);
+		// Not JSON; fall through to the raw body.
 	}
-	const meaning: Record<number, string> = {
-		400: "invalid form, purpose, or unprocessable file",
-		401: "missing or invalid API key",
-		402: "insufficient account balance",
-		408: "upload too slow or stalled",
-		413: "file larger than 100 MiB",
-		429: "too many concurrent OCR jobs (limit 15 per account)",
-		500: "upload or job submission failed",
-		503: "service busy, try again later",
-		504: "upload and submission exceeded the total time limit",
-	};
-	const reason = meaning[status] ?? "request failed";
-	const suffix = detail ? `: ${detail}` : code ? `: ${code}` : "";
-	return `DeepSeek OCR HTTP ${status} (${reason})${suffix}`;
+	const detail = body.trim().slice(0, 300);
+	return detail ? `HTTP ${status}: ${detail}` : `HTTP ${status}`;
 }
 
 function parseOcrBody(text: string): OcrResponse {
@@ -212,9 +201,7 @@ function parseOcrBody(text: string): OcrResponse {
 	}
 	// A 200 status does not guarantee success: the body may carry an error object.
 	if (data.error) {
-		const message = data.error.message ?? data.error.code ?? "unknown error";
-		const transient = /temporarily unavailable|Internal Server Error|did not finish/i.test(message);
-		throw new Error(`OCR failed: ${message}${transient ? " (temporary, safe to retry)" : ""}`);
+		throw new Error(data.error.message ?? data.error.code ?? "unknown error");
 	}
 	if (!Array.isArray(data.pages)) {
 		throw new Error("Unexpected OCR response: missing pages array.");

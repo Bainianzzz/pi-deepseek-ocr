@@ -74,7 +74,7 @@ Usage: 1,948 tokens · 3.2s
 | Total time | 180s (upload + recognition + response) | Server; client timeout is 200s |
 | Concurrency | 15 simultaneous jobs per account | Server; returns 429 |
 
-Upload-phase failures come back as HTTP status codes and are surfaced as readable messages:
+Upload-phase failures come back as HTTP status codes; the server's `error.message` is surfaced verbatim (falling back to the raw body):
 
 | Status | Reason |
 |---|---|
