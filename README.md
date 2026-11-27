@@ -1,48 +1,48 @@
 # pi-deepseek-ocr
 
-**中文** | [English](./README.en.md)
+**English** | [中文](./README.zh.md)
 
-一个 [Pi](https://pi.dev) 扩展，基于 [DeepSeek OCR API](https://api-docs.deepseek.com/zh-cn/guides/ocr) 提供 `ocr` 工具：读取本地 PDF、Word、PowerPoint 文档或图片，按页返回识别出的文字。
+A [Pi](https://pi.dev) extension that adds an `ocr` tool backed by the [DeepSeek OCR API](https://api-docs.deepseek.com/guides/ocr). It reads local PDF, Word, PowerPoint, or image files and returns the recognized text page by page.
 
-## 安装
+## Install
 
 ```bash
 pi install git:github.com/Bainianzzz/pi-deepseek-ocr
 ```
 
-安装后重启 Pi，或执行 `/reload`。
+Restart Pi, or run `/reload`, after installing.
 
-## 配置
+## Configuration
 
-API Key 在每次调用时解析，优先级从高到低：
+The API key is resolved on every call, first match wins:
 
 1. `DEEPSEEK_OCR_API_KEY`
-2. `DEEPSEEK_API_KEY`（已配好 DeepSeek 模型 provider 时无需额外配置）
-3. `models.json` 中任意 `baseUrl` 域名以 `deepseek.com` 结尾的 provider 的 `apiKey`
+2. `DEEPSEEK_API_KEY` (nothing extra needed if a DeepSeek provider is already configured)
+3. `apiKey` of a provider in `models.json` whose `baseUrl` host ends with `deepseek.com`
 
-`models.json` 会从 `$PI_CODING_AGENT_DIR`（默认 `~/.pi/agent`）和当前目录下的 `.pi/models.json` 读取。
+`models.json` is read from `$PI_CODING_AGENT_DIR` (default `~/.pi/agent`) and from `./.pi/models.json`.
 
-请求地址固定为官方 Endpoint，不可配置：
+The endpoint is fixed to the official URL and is not configurable:
 
 ```
 POST https://api.deepseek.com/v1/tools/ocr
 ```
 
-## 使用
+## Usage
 
-| 参数 | 必填 | 说明 |
+| Parameter | Required | Description |
 |---|---|---|
-| `path` | 是 | 本地文件路径，绝对路径或相对当前会话 cwd。支持 PDF、DOC/DOCX、PPT/PPTX、PNG、JPEG、WebP、GIF、BMP、TIFF |
-| `purpose` | 否 | `text_recognition`（默认）：不含图片的 Word/PPT 直接提取文字，其他文件逐页识别；`rich_layout_recognition`：所有文件逐页识别并保留版面标记 |
-| `output` | 否 | 把返回的文本另存为本地 Markdown 文件（自动创建父目录） |
+| `path` | yes | Local file path, absolute or relative to the session cwd. Supports PDF, DOC/DOCX, PPT/PPTX, PNG, JPEG, WebP, GIF, BMP, TIFF |
+| `purpose` | no | `text_recognition` (default): extracts text directly from image-free Word/PowerPoint, recognizes other files page by page; `rich_layout_recognition`: recognizes every page and keeps layout markers |
+| `output` | no | Also save the returned text to a local Markdown file (parent directories are created) |
 
-对话中直接描述需求即可，例如：
+Just describe the task in the conversation:
 
-- “把 `report.pdf` 转成文字”
-- “用 OCR 读一下 `scan.png`，结果保存到 `notes/scan.md`”
-- “识别 `slides.pptx`，要保留版面信息”
+- "Turn `report.pdf` into text"
+- "OCR `scan.png` and save the result to `notes/scan.md`"
+- "Recognize `slides.pptx` with layout information"
 
-## 输出格式
+## Output format
 
 ```markdown
 # report.pdf
@@ -50,7 +50,7 @@ Purpose: text_recognition · 2 pages
 
 ## Page 1
 
-<该页识别结果，逐字原样输出>
+<page text, passed through verbatim>
 
 ## Page 2
 
@@ -59,58 +59,58 @@ Purpose: text_recognition · 2 pages
 Usage: 1,948 tokens · 3.2s
 ```
 
-- 页面文本**不做任何后处理**，与接口返回的 `pages[].text` 完全一致。
-- `rich_layout_recognition` 的输出会保留 `<｜ref｜>`、`<｜box｜>` 标记和 `[[x1, y1, x2, y2]]` 坐标（原点左上角，按页面宽高归一化到 0–1000）。
-- 某页 `finish_reason` 为 `length` 时，页标题会标注 `[incomplete: output limit reached]`，表示该页文本不完整。
-- 指定 `output` 时，同一份文本会写入该文件，并在结果末尾追加 `Saved to: <绝对路径>`。
+- Page text is **not post-processed**; it matches the API's `pages[].text` exactly.
+- `rich_layout_recognition` output keeps `<｜ref｜>`, `<｜box｜>` markers and `[[x1, y1, x2, y2]]` coordinates (origin top-left, normalized to 0–1000 by page width/height).
+- When a page's `finish_reason` is `length`, its heading is annotated with `[incomplete: output limit reached]`.
+- With `output`, the same text is written to that file and a `Saved to: <absolute path>` line is appended.
 
-## 限制与错误
+## Limits and errors
 
-| 限制 | 取值 | 校验方 |
+| Limit | Value | Enforced by |
 |---|---|---|
-| 文件大小 | 100 MiB | 插件本地预检，超限直接报错 |
-| 页数 | 1,000 页 | 服务端，超限返回 400 |
-| 上传 | 120 秒内完成，停顿不超过 30 秒 | 服务端，返回 408 |
-| 总时长 | 180 秒（上传 + 识别 + 返回） | 服务端；客户端超时 200 秒 |
-| 并发识别 | 每账号同时 15 个 | 服务端，返回 429 |
+| File size | 100 MiB | Checked locally before upload |
+| Pages | 1,000 | Server; returns 400 when exceeded |
+| Upload | complete within 120s, no stall longer than 30s | Server; returns 408 |
+| Total time | 180s (upload + recognition + response) | Server; client timeout is 200s |
+| Concurrency | 15 simultaneous jobs per account | Server; returns 429 |
 
-上传阶段的错误以 HTTP 状态码返回，插件原样透出服务端的 `error.message`（没有该字段时回退到原始响应体）：
+Upload-phase failures come back as HTTP status codes; the server's `error.message` is surfaced verbatim (falling back to the raw body):
 
-| 状态码 | 原因 |
+| Status | Reason |
 |---|---|
-| 400 | 表单 / `purpose` 不合法，文件无法处理，或超过 1,000 页 |
-| 402 | 余额不足 |
-| 408 | 上传过慢 |
-| 413 | 文件过大 |
-| 429 | 并发识别数超限 |
-| 500 / 503 / 504 | 上传或提交失败 / 服务繁忙 / 超时 |
+| 400 | Invalid form / `purpose`, unprocessable file, or more than 1,000 pages |
+| 402 | Insufficient balance |
+| 408 | Upload too slow |
+| 413 | File too large |
+| 429 | Too many concurrent jobs |
+| 500 / 503 / 504 | Upload or submission failed / service busy / timeout |
 
-识别开始后状态码已经是 200，失败时响应体会是 `{"error": {...}}`，插件同样会识别并报错。
+Once recognition starts the status is already 200; a failure then arrives as `{"error": {...}}` in the body, which the extension also detects and reports.
 
-## 行为说明
+## Behavior
 
-- 对 `408 / 429 / 500 / 503 / 504` 自动重试，指数退避，最多 3 次（这些失败都发生在识别开始之前，不会重复计费）。
-- 网络中断或客户端超时**不自动重试**：断开连接不会取消服务端识别，重试可能导致同一批页面被计费两次，错误信息中会提示。
-- 支持工具级取消（abort）。取消后服务端仍会继续识别，完成的页照常计费。
-- 识别按成功页数计费，1.5 元 / 1,000 页；失败或超时不计费。
-- 每次调用都会重新读取 API Key，修改环境变量或 `models.json` 后无需重启。
+- Retries `408 / 429 / 500 / 503 / 504` with exponential backoff, up to 3 attempts (these all happen before recognition starts, so no double billing).
+- Network drops and client timeouts are **never retried**: closing the connection does not cancel recognition, so a retry could bill the same pages twice. The error message says so.
+- Supports tool-level cancellation (abort). The server keeps recognizing after a cancellation, and completed pages are still billed.
+- Billing is per successfully recognized page: 1.5 CNY per 1,000 pages; failures and timeouts are not billed.
+- The API key is re-read on every call, so env or `models.json` changes apply without a restart.
 
-## 开发
+## Development
 
 ```bash
 npm install
 npm run typecheck
 ```
 
-## 目录结构
+## Layout
 
 ```
 pi-ds-ocr/
 ├── extensions/
-│   └── deepseek-ocr.ts   # 工具实现
-├── package.json          # Pi 包元数据 + typecheck 脚本
+│   └── deepseek-ocr.ts   # tool implementation
+├── package.json          # Pi package metadata + typecheck script
 ├── tsconfig.json
-└── README.md / README.en.md
+└── README.md / README.zh.md
 ```
 
 ## License
