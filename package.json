@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "description": "Pi extension that adds a DeepSeek OCR tool for PDF, Word, PowerPoint and image files",
   "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "keywords": [
     "pi-package",
     "pi-extension",
