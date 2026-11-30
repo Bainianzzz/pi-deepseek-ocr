@@ -1,5 +1,7 @@
 # pi-deepseek-ocr
 
+[![npm version](https://img.shields.io/npm/v/@bainianzzz/pi-deepseek-ocr)](https://www.npmjs.com/package/@bainianzzz/pi-deepseek-ocr) [![npm downloads](https://img.shields.io/npm/dm/@bainianzzz/pi-deepseek-ocr)](https://www.npmjs.com/package/@bainianzzz/pi-deepseek-ocr)
+
 [English](./README.md) | **中文**
 
 一个 [Pi](https://pi.dev) 扩展，基于 [DeepSeek OCR API](https://api-docs.deepseek.com/zh-cn/guides/ocr) 提供 `ocr` 工具：读取本地 PDF、Word、PowerPoint 文档或图片，按页返回识别出的文字。

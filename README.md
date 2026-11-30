@@ -1,5 +1,7 @@
 # pi-deepseek-ocr
 
+[![npm version](https://img.shields.io/npm/v/@bainianzzz/pi-deepseek-ocr)](https://www.npmjs.com/package/@bainianzzz/pi-deepseek-ocr) [![npm downloads](https://img.shields.io/npm/dm/@bainianzzz/pi-deepseek-ocr)](https://www.npmjs.com/package/@bainianzzz/pi-deepseek-ocr)
+
 **English** | [中文](./README.zh.md)
 
 A [Pi](https://pi.dev) extension that adds an `ocr` tool backed by the [DeepSeek OCR API](https://api-docs.deepseek.com/guides/ocr). It reads local PDF, Word, PowerPoint, or image files and returns the recognized text page by page.
